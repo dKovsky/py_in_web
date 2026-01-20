@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Python Snippets with Pandas</title>
+  <script src="pyodide/pyodide.js"></script>
+</head>
+<body>
+  <h2>Python Snippet Runner (with Pandas)</h2>
+
+  <textarea id="code" rows="10" cols="60">
+import pandas as pd
+
+data = {
+  "calories": [420, 380, 390],
+  "duration": [50, 40, 45]
+}
+
+df = pd.DataFrame(data)
+print(df)
+  </textarea><br><br>
+
+  <button onclick="runPython()">Run</button>
+
+  <h3>Output:</h3>
+  <pre id="output"></pre>
+
+  <script>
+    let pyodideReadyPromise = loadPyodide({
+      indexURL: "pyodide/"
+    });
+
+    async function runPython() {
+      let pyodide = await pyodideReadyPromise;
+
+      // Load pandas package
+      await pyodide.loadPackage("pandas");
+
+      // Clear previous output
+      document.getElementById("output").textContent = "";
+
+      let code = document.getElementById("code").value;
+
+      try {
+        // Redirect print to output element
+        pyodide.runPython(`
+import sys
+class JSOutput:
+    def write(self, s):
+        from js import document
+        document.getElementById("output").textContent += s
+    def flush(self):
+        pass
+sys.stdout = JSOutput()
+sys.stderr = JSOutput()
+        `);
+
+        await pyodide.runPythonAsync(code);
+
+      } catch (err) {
+        document.getElementById("output").textContent = err;
+      }
+    }
+  </script>
+</body>
+</html>
